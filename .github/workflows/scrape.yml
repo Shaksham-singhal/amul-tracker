@@ -1,0 +1,55 @@
+# .github/workflows/scrape.yml
+#
+# Runs the Amul scraper every 15 minutes using GitHub Actions (free).
+# The tracker.db is committed back to the repo after each run so
+# stock history persists between runs.
+#
+# Required repository secrets (Settings → Secrets → Actions):
+#   BOT_TOKEN   — your Telegram bot token
+#   GMAIL_USER  — your Gmail address
+#   GMAIL_PASS  — your Gmail App Password (not your real password!)
+
+name: Amul Protein Scraper
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # every 15 minutes
+  workflow_dispatch:           # also allows manual trigger from GitHub UI
+
+permissions:
+  contents: write              # needed to commit tracker.db back
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+
+      - name: Run scraper
+        env:
+          BOT_TOKEN:  ${{ secrets.BOT_TOKEN }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_PASS: ${{ secrets.GMAIL_PASS }}
+        run: python scraper.py
+
+      - name: Commit updated database
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add tracker.db
+          git diff --cached --quiet || git commit -m "chore: update tracker.db [skip ci]"
+          git push

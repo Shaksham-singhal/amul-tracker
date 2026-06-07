@@ -1,0 +1,38 @@
+# .github/workflows/bot.yml
+#
+# Runs the Telegram bot for 50 minutes per trigger.
+# GitHub Actions has a 6-hour job limit, but free accounts get
+# 2,000 minutes/month — 50 min × 4×/hr × 24 hr × 30 days = 144,000 min
+# which is too much. Use this only for TESTING the bot.
+#
+# For the bot to always respond, use the free Render.com web service instead:
+# → See README.md for Render deployment (free, always-on for bots).
+#
+# OR run the bot on your own PC/laptop — it only needs to be on when you
+# want to configure your watchlist. Alerts are sent by the scraper (above).
+
+name: Telegram Bot (test / manual)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run bot
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+        run: python bot.py
